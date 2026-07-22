@@ -1,0 +1,417 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WorkBuddy 邀请机制调研报告</title>
+  <style>
+    :root {
+      --ink: #171921;
+      --muted: #68716f;
+      --line: #dfe7e4;
+      --paper: #f5f8f7;
+      --mint: #22b996;
+      --mint-dark: #0b7f69;
+      --mint-pale: #e7f8f3;
+      --violet: #7c5cff;
+      --amber: #f0a33b;
+      --white: #fff;
+      --shadow: 0 18px 60px rgba(17, 37, 32, .10);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.68;
+    }
+    a { color: var(--mint-dark); }
+    .shell { width: min(1180px, calc(100% - 44px)); margin: 0 auto; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(14px);
+      background: rgba(245, 248, 247, .88);
+      border-bottom: 1px solid rgba(21, 59, 50, .08);
+    }
+    .topbar .shell { display: flex; align-items: center; justify-content: space-between; min-height: 58px; }
+    .brand { font-weight: 900; letter-spacing: -.04em; }
+    .brand i { color: var(--mint); font-style: normal; }
+    .topbar nav { display: flex; gap: 18px; font-size: 13px; }
+    .topbar nav a { text-decoration: none; color: var(--muted); }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      padding: 88px 0 78px;
+      color: white;
+      background:
+        radial-gradient(circle at 85% 25%, rgba(42, 218, 177, .27), transparent 30%),
+        radial-gradient(circle at 70% 120%, rgba(124, 92, 255, .22), transparent 38%),
+        #151820;
+    }
+    .hero:after {
+      content: "WORKBUDDY";
+      position: absolute; right: -20px; bottom: -76px;
+      color: rgba(255,255,255,.035); font-size: 150px; font-weight: 950; letter-spacing: -.08em;
+    }
+    .eyebrow { display: flex; align-items: center; gap: 10px; color: #89e8d1; font-size: 13px; font-weight: 760; letter-spacing: .14em; text-transform: uppercase; }
+    .eyebrow:before { content: ""; width: 28px; height: 2px; background: #59dab9; }
+    h1 { margin: 22px 0 18px; max-width: 790px; font-size: clamp(44px, 6vw, 76px); line-height: 1.04; letter-spacing: -.055em; }
+    .hero .sub { max-width: 760px; color: rgba(255,255,255,.70); font-size: 18px; }
+    .hero-meta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+    .pill { padding: 8px 13px; border: 1px solid rgba(255,255,255,.17); border-radius: 999px; background: rgba(255,255,255,.05); color: rgba(255,255,255,.83); font-size: 13px; }
+    main section { padding: 72px 0 0; }
+    .section-head { display: grid; grid-template-columns: 150px 1fr; gap: 28px; margin-bottom: 30px; align-items: start; }
+    .section-no { color: var(--mint-dark); font-size: 12px; font-weight: 800; letter-spacing: .15em; }
+    h2 { margin: 0 0 10px; font-size: 34px; line-height: 1.18; letter-spacing: -.035em; }
+    h3 { margin: 0 0 8px; font-size: 20px; }
+    p { margin: 0 0 12px; }
+    .lead { color: var(--muted); font-size: 16px; max-width: 800px; }
+    .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .card { padding: 24px; border: 1px solid var(--line); border-radius: 18px; background: var(--white); box-shadow: 0 8px 30px rgba(21, 59, 50, .045); }
+    .metric { font-size: 36px; font-weight: 900; line-height: 1; letter-spacing: -.04em; color: var(--mint-dark); }
+    .metric small { font-size: 13px; color: var(--muted); font-weight: 650; letter-spacing: 0; }
+    .card p { margin-top: 14px; color: var(--muted); font-size: 14px; }
+    .finding { border-top: 4px solid var(--mint); }
+    .finding:nth-child(2) { border-color: var(--violet); }
+    .finding:nth-child(3) { border-color: var(--amber); }
+    .mechanism {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+      padding: 18px; border-radius: 20px; background: #17201e; color: white;
+    }
+    .step { position: relative; min-height: 154px; padding: 18px 16px; border-radius: 14px; background: rgba(255,255,255,.055); }
+    .step:not(:last-child):after { content: "→"; position: absolute; right: -12px; top: 56px; z-index: 2; color: #65d7ba; font-weight: 900; }
+    .step b { display: block; margin-bottom: 8px; font-size: 16px; }
+    .step span { color: rgba(255,255,255,.62); font-size: 13px; }
+    .step em { display: inline-flex; width: 28px; height: 28px; margin-bottom: 20px; align-items: center; justify-content: center; border-radius: 50%; color: #12201c; background: #6be0c1; font-style: normal; font-weight: 900; }
+    .reward-table { width: 100%; border-collapse: separate; border-spacing: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: white; }
+    .reward-table th, .reward-table td { padding: 16px 18px; border-bottom: 1px solid var(--line); vertical-align: top; text-align: left; }
+    .reward-table th { color: #59625f; background: #eff5f3; font-size: 13px; }
+    .reward-table tr:last-child td { border-bottom: 0; }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 999px; color: var(--mint-dark); background: var(--mint-pale); font-size: 12px; font-weight: 750; }
+    .compare-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 18px; background: white; box-shadow: var(--shadow); }
+    .compare-table { width: 100%; min-width: 1120px; border-collapse: collapse; font-size: 13px; line-height: 1.55; }
+    .compare-table th, .compare-table td { padding: 15px 14px; vertical-align: top; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+    .compare-table th:last-child, .compare-table td:last-child { border-right: 0; }
+    .compare-table tr:last-child td { border-bottom: 0; }
+    .compare-table thead th { position: sticky; top: 0; color: #43504c; background: #edf4f2; text-align: left; }
+    .compare-table thead th:first-child { width: 108px; }
+    .compare-table tbody td:first-child { color: #55615e; background: #f7faf9; font-weight: 800; }
+    .compare-table .focus { background: #f0fbf7; }
+    .product-name { display: block; margin-bottom: 4px; color: var(--ink); font-size: 15px; font-weight: 900; }
+    .mechanism-type { display: inline-block; padding: 3px 8px; border-radius: 999px; color: #485450; background: #e8efed; font-size: 11px; font-weight: 750; }
+    .compare-insights { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 18px; }
+    .compare-insight { padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+    .compare-insight b { display: block; margin-bottom: 7px; color: var(--mint-dark); }
+    .compare-insight p { color: var(--muted); font-size: 13px; }
+    .journey { display: grid; gap: 28px; }
+    .journey-row { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 22px; }
+    .journey-label { padding-top: 16px; }
+    .journey-label strong { display: block; font-size: 42px; color: #c9d4d1; line-height: 1; }
+    .journey-label span { display: block; margin-top: 8px; color: var(--mint-dark); font-size: 13px; font-weight: 800; }
+    .journey-content { overflow: hidden; border: 1px solid var(--line); border-radius: 20px; background: white; box-shadow: var(--shadow); }
+    .journey-copy { padding: 24px 28px 16px; }
+    .journey-copy p { color: var(--muted); font-size: 14px; }
+    .evidence { position: relative; overflow: hidden; border-top: 1px solid var(--line); background: #eef3f1; }
+    .evidence img { display: block; width: 100%; height: auto; }
+    .evidence figcaption { padding: 10px 16px; color: #5c6764; background: white; border-top: 1px solid var(--line); font-size: 12px; }
+    .evidence.narrow { display: grid; place-items: center; padding: 24px; }
+    .evidence.narrow img { width: min(420px, 100%); border-radius: 14px; box-shadow: 0 10px 35px rgba(0,0,0,.12); }
+    .shot-wrap { position: relative; width: 100%; }
+    .qr-mask { position: absolute; display: grid; place-items: center; color: white; background: rgba(23,25,33,.88); border: 2px solid rgba(255,255,255,.8); border-radius: 6px; font-size: 10px; font-weight: 800; letter-spacing: .06em; }
+    .modal-qr { left: 52.9%; top: 59%; width: 3.8%; height: 7.2%; }
+    .poster-wrap { position: relative; width: min(420px, 100%); }
+    .poster-qr { left: 69%; top: 73%; width: 22%; height: 15%; }
+    .link-demo { margin-top: 16px; padding: 14px 16px; overflow-wrap: anywhere; border: 1px dashed #a7bbb5; border-radius: 12px; color: #3c4a46; background: #f7faf9; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .note { margin-top: 12px; padding: 12px 15px; border-left: 3px solid var(--amber); color: #66583c; background: #fff8ea; font-size: 13px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .list-card { padding: 24px; border-radius: 18px; background: white; border: 1px solid var(--line); }
+    .list-card ul { margin: 12px 0 0; padding-left: 20px; color: var(--muted); }
+    .list-card li { margin: 8px 0; }
+    .strength { border-top: 4px solid var(--mint); }
+    .friction { border-top: 4px solid var(--amber); }
+    .recommendations { counter-reset: rec; display: grid; gap: 12px; }
+    .rec { counter-increment: rec; display: grid; grid-template-columns: 42px 1fr; gap: 14px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+    .rec:before { content: counter(rec); display: grid; width: 36px; height: 36px; place-items: center; border-radius: 10px; color: white; background: var(--mint-dark); font-weight: 900; }
+    .rec p { color: var(--muted); font-size: 14px; }
+    .sources { margin: 56px 0 0; padding: 28px; border-radius: 18px; background: #eaf0ee; }
+    .sources ol { margin: 12px 0 0; padding-left: 20px; color: #53605c; }
+    .sources li { margin: 8px 0; }
+    footer { margin-top: 72px; padding: 34px 0; color: #6a7672; border-top: 1px solid var(--line); font-size: 12px; }
+    .kicker { color: var(--mint-dark); font-weight: 800; }
+    @media (max-width: 800px) {
+      .topbar nav { display: none; }
+      .section-head, .journey-row { grid-template-columns: 1fr; gap: 10px; }
+      .cards, .two-col, .compare-insights { grid-template-columns: 1fr; }
+      .mechanism { grid-template-columns: 1fr; }
+      .step:not(:last-child):after { content: "↓"; right: 18px; top: auto; bottom: -18px; }
+      .journey-label strong { font-size: 28px; }
+    }
+    @media print {
+      body { background: white; }
+      .topbar { display: none; }
+      .hero { padding: 56px 0; }
+      main section { padding-top: 46px; }
+      .card, .journey-content, .list-card, .rec { box-shadow: none; break-inside: avoid; }
+      .journey-row, .mechanism, table, figure { break-inside: avoid; }
+      .compare-wrap { overflow: visible; box-shadow: none; }
+      .compare-table { min-width: 0; font-size: 9px; }
+      .compare-table th, .compare-table td { padding: 7px 6px; }
+      .compare-table thead th { position: static; }
+      .product-name { font-size: 11px; }
+      .mechanism-type { padding: 2px 5px; font-size: 8px; }
+      a { color: inherit; text-decoration: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <div class="brand">WORKBUDD<i>Y</i> INVITE STUDY</div>
+      <nav>
+        <a href="#summary">结论</a><a href="#mechanism">机制</a><a href="#comparison">竞品对比</a><a href="#journey">交互旅程</a><a href="#judgement">产品判断</a><a href="#sources">来源</a>
+      </nav>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="shell">
+      <div class="eyebrow">Growth mechanism research</div>
+      <h1>WorkBuddy<br>邀请机制调研报告</h1>
+      <p class="sub">拆解“分享—注册—首次使用—活跃—付费”的完整增长闭环，并通过真实页面截图还原邀请人和受邀人的关键交互。</p>
+      <div class="hero-meta">
+        <span class="pill">调研日期：2026-07-22</span>
+        <span class="pill">活动有效期：截至 2026-08-31</span>
+        <span class="pill">证据：官方页面 + 登录态实测</span>
+      </div>
+    </div>
+  </section>
+
+  <main class="shell">
+    <section id="summary">
+      <div class="section-head">
+        <div class="section-no">01 / EXECUTIVE SUMMARY</div>
+        <div><h2>结论先行</h2><p class="lead">WorkBuddy 不是“注册即奖”的单点裂变，而是一套以有效使用和付费为目标的多阶段推荐机制。</p></div>
+      </div>
+      <div class="cards">
+        <article class="card finding"><h3>以质量代替纯拉新</h3><p>邀请人拿到第一笔 50 积分的条件不是好友注册，而是好友在 PC 客户端完成首次对话或任务；继续用 7 日活跃和 30 日付费筛选高质量用户。</p></article>
+        <article class="card finding"><h3>利益明显向新用户倾斜</h3><p>完整付费链路中，邀请人累计 650 积分，受邀好友累计 2,500 积分。产品用更高的新客权益降低首次体验成本。</p></article>
+        <article class="card finding"><h3>归因存在，但感知偏弱</h3><p>受邀落地页与普通活动页几乎相同，只在 URL 中保留 inviteCode；没有展示“已接受某人的邀请”或奖励锁定状态，可能削弱信任与转化确定性。</p></article>
+      </div>
+    </section>
+
+    <section id="mechanism">
+      <div class="section-head">
+        <div class="section-no">02 / MECHANISM</div>
+        <div><h2>一条五段式转化漏斗</h2><p class="lead">奖励从“进站”逐步后移到“有效使用、活跃和付费”，邀请人被激励去完成轻量 onboarding，而不只是转发链接。</p></div>
+      </div>
+      <div class="mechanism">
+        <div class="step"><em>1</em><b>分享</b><span>专属链接或邀请海报，二维码携带 inviteCode。</span></div>
+        <div class="step"><em>2</em><b>新客注册</b><span>仅限从未注册过 WorkBuddy 的用户；可通过手机打开邀请链接完成。</span></div>
+        <div class="step"><em>3</em><b>首次有效使用</b><span>PC 客户端至少完成 1 次对话或任务。</span></div>
+        <div class="step"><em>4</em><b>7 日活跃</b><span>注册日起 7 天内累计活跃 3 天；官方未明确移动端是否计入。</span></div>
+        <div class="step"><em>5</em><b>30 日付费</b><span>首次订阅个人标准 / 高级 / 旗舰版；加量包不计入。</span></div>
+      </div>
+
+      <div style="height:22px"></div>
+      <table class="reward-table">
+        <thead><tr><th>用户行为</th><th>邀请人奖励</th><th>受邀人奖励</th><th>到账与有效期</th></tr></thead>
+        <tbody>
+          <tr><td>经链接完成新客注册</td><td>—</td><td><b>2,000 积分</b></td><td>可在手机完成注册；受邀人积分有效 1 个月</td></tr>
+          <tr><td>PC 客户端首次有效使用</td><td><b>50 积分</b></td><td>—</td><td>即时到账；邀请人积分有效 6 个月</td></tr>
+          <tr><td>7 天内累计活跃 3 天</td><td><b>+100 积分</b></td><td>—</td><td>官方未明确移动端活跃是否计入；积分有效 6 个月</td></tr>
+          <tr><td>30 天内首次付费</td><td><b>+500 积分</b></td><td><b>+500 积分</b></td><td>支付成功后到账；双方积分有效 6 个月</td></tr>
+        </tbody>
+      </table>
+      <div class="cards" style="margin-top:16px">
+        <div class="card"><div class="metric">650 <small>积分 / 完整付费好友</small></div><p>邀请人：首次使用 50 + 3 日活跃 100 + 付费 500。</p></div>
+        <div class="card"><div class="metric">2,500 <small>积分 / 受邀付费好友</small></div><p>受邀人：注册礼 2,000 + 首次付费 500。</p></div>
+        <div class="card"><div class="metric">30,000 <small>积分 / 首次使用奖＋活跃奖上限</small></div><p>50 分首次有效使用奖与 100 分活跃奖合计封顶；500 分付费加成对邀请人不设总上限。</p></div>
+      </div>
+      <div class="note">价值换算仅作理解：官方加量包为 1,000 积分 / 50 元，按此口径完整链路的用户感知权益约为邀请人 32.5 元、受邀人 125 元；积分不是现金。且页面未明确 2,000 分注册礼是否为邀请专享，因此不能直接把 3,150 分全部视为推荐机制的增量获客成本。</div>
+      <div class="note"><b>终端口径：</b>受邀人可以在手机上打开邀请链接、注册并使用 iOS、Android 或微信小程序；但官方把“有效邀请”明确限定为好友至少在 Windows / Mac 的 PC 客户端完成 1 次对话或任务。因此手机端注册可领取新用户福利，但全程只使用手机不能替代首次 PC 有效使用。对于后续“7 天内活跃 3 天”，规则只定义为当天发生对话、工具调用或任务等有效行为，没有明确说明手机端是否计入；汇报和运营指引应保守按 PC 客户端完成 3 个活跃日计算。</div>
+    </section>
+
+    <section id="comparison">
+      <div class="section-head">
+        <div class="section-no">03 / COMPETITIVE BENCHMARK</div>
+        <div><h2>五种邀请机制，本质上对应五种增长目标</h2><p class="lead">WorkBuddy、Kimi 和 Monica 面向普通用户拉新；Manus 当前公开机制更偏校园垂直获客；Lovable 是需申请审核的 Affiliate 分销。后两者不能与好友邀请直接等同，但能帮助判断奖励成本应换取“用户行为”还是“付费结果”。</p></div>
+      </div>
+
+      <div class="compare-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>比较维度</th>
+              <th class="focus"><span class="product-name">WorkBuddy</span><span class="mechanism-type">行为阶梯型</span></th>
+              <th><span class="product-name">Kimi</span><span class="mechanism-type">任务抽奖型</span></th>
+              <th><span class="product-name">Monica</span><span class="mechanism-type">确定性额度型</span></th>
+              <th><span class="product-name">Manus</span><span class="mechanism-type">垂直人群型</span></th>
+              <th><span class="product-name">Lovable</span><span class="mechanism-type">Affiliate 佣金型</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>公开机制</td>
+              <td class="focus">限时积分邀请活动，覆盖注册、使用、活跃和付费。</td>
+              <td>“月之同路人计划”：双方完成任务后各得一次抽奖机会。</td>
+              <td>常驻邀请奖励页，以高级模型查询额度作为奖励。</td>
+              <td>当前公开且规则完整的是 Manus Campus，限符合条件的学校人群。</td>
+              <td>申请制 Affiliate Program，面向内容主、社区与推广伙伴，并非普通好友邀请。</td>
+            </tr>
+            <tr>
+              <td>分享载体</td>
+              <td class="focus">专属链接＋可下载长海报＋二维码。</td>
+              <td>专属链接＋活动海报二维码。</td>
+              <td>专属链接，可直接分享到社交平台、短信或邮件。</td>
+              <td>个人专属推荐链接；受邀人需通过链接完成注册。</td>
+              <td>审核通过后获得追踪链接、Dashboard 和营销素材。</td>
+            </tr>
+            <tr>
+              <td>有效条件</td>
+              <td class="focus">新用户注册；首次 PC 对话/任务；7 天活跃 3 天；30 天内首付费。</td>
+              <td>新用户经邀请页注册绑定，并在 3 小时内登录 App 或 PC 客户端；仅点击无效。</td>
+              <td>受邀新用户经链接安装并登录 Monica 插件。</td>
+              <td>符合学校资格的新用户，经专属链接完成注册；禁止自邀。</td>
+              <td>被推荐人首次订阅并满足有效转化标准；禁止自邀、品牌词投放和误导宣传。</td>
+            </tr>
+            <tr>
+              <td>邀请人奖励</td>
+              <td class="focus"><b>50＋100＋500 积分</b>：随首次使用、活跃、付费逐级释放。</td>
+              <td>注册任务成功后双方各 <b>1 次抽奖</b>；会员订阅邀请任务当前暂停。</td>
+              <td>邀请 1 人得 <b>5 次高级查询</b>；2 人得 10 次并解锁不限量 Claude Haiku；超过 2 人后每成功邀请 1 人再得 10 次。</td>
+              <td>Campus 页面展示每邀请 1 位符合条件的同学得 <b>1,000 credits</b>；规则保留调整权。</td>
+              <td>每位首次订阅用户最高 <b>US$100 佣金</b>，并设业绩阶梯和额外奖金。</td>
+            </tr>
+            <tr>
+              <td>受邀人奖励</td>
+              <td class="focus"><b>2,000 积分注册礼＋500 积分首付费奖</b>。</td>
+              <td>与邀请人相同，获得 1 次抽奖机会；奖品为 3 天至 1 年会员等值 credits。</td>
+              <td><b>5 次高级模型查询</b>。</td>
+              <td>规则确认邀请双方都会获得 credits，但公开规则未承诺固定数额；同时可免邀请码激活校园资格。</td>
+              <td>公开 Affiliate 页面未承诺普通受邀用户专属奖励。</td>
+            </tr>
+            <tr>
+              <td>上限与时效</td>
+              <td class="focus">首次使用奖＋活跃奖累计上限 30,000 分；邀请人数不限；付费奖对邀请人无总上限；活动至 2026-08-31。</td>
+              <td>任务、奖品和活动期以实时活动页为准；本轮 credits 有效至 2026-12-31。</td>
+              <td>邀请人数不限；官方明确监控批量机器注册和自动化邀请。</td>
+              <td>未公布固定总上限；活动持续至 Manus 决定终止，额度和资格可调整。</td>
+              <td>公开页未写硬性总上限；按月结算，达到里程碑可提升奖励。</td>
+            </tr>
+            <tr>
+              <td>增长侧重点</td>
+              <td class="focus"><b>有效使用与付费质量</b></td>
+              <td><b>活动参与和客户端导流</b></td>
+              <td><b>低摩擦规模拉新</b></td>
+              <td><b>校园人群密度与口碑扩散</b></td>
+              <td><b>外部渠道的付费获客</b></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="compare-insights">
+        <article class="compare-insight"><b>WorkBuddy：转化最深</b><p>唯一把奖励明确拆到首次任务、留存和付费三个后置节点，能过滤“注册即流失”，代价是路径长、邀请人难以快速感知成功。</p></article>
+        <article class="compare-insight"><b>Monica：反馈最确定</b><p>奖励规则简单、双方收益明确且不限邀请人数，最适合规模扩散；但只要求插件安装登录，对长期留存的约束弱于 WorkBuddy。</p></article>
+        <article class="compare-insight"><b>Kimi：游戏化最强</b><p>双边抽奖能制造惊喜感，但奖励价值不确定；“3 小时内登录客户端”的条件也会增加归因失败和客服解释成本。</p></article>
+        <article class="compare-insight"><b>Manus / Lovable：渠道更聚焦</b><p>Manus 用身份资格提高校园网络密度，Lovable 直接为首次订阅付现金佣金；两者都比通用好友邀请更强调人群或渠道质量。</p></article>
+      </div>
+      <div class="note">核心判断：WorkBuddy 的差异化不在“送得最多”，而在奖励与产品价值形成路径绑定。若要提升拉新效率，可借鉴 Monica 的即时确定性反馈；若要提升传播动机，可借鉴 Kimi 的双边互动，但不宜牺牲奖励可预期性。</div>
+    </section>
+
+    <section id="journey">
+      <div class="section-head">
+        <div class="section-no">04 / INTERACTION JOURNEY</div>
+        <div><h2>从分享端到注册端：真实交互旅程</h2><p class="lead">以下截图均来自 2026-07-22 的官方线上页面。为避免报告外发时泄露个人邀请关系，二维码和邀请码已在报告展示层遮挡。</p></div>
+      </div>
+
+      <div class="journey">
+        <div class="journey-row">
+          <div class="journey-label"><strong>01</strong><span>邀请人：发起分享</span></div>
+          <article class="journey-content">
+            <div class="journey-copy"><h3>点击“推荐朋友使用”后，直接生成专属海报</h3><p>弹窗同时提供“复制邀请链接”和“下载邀请海报”。海报把产品能力、品牌角色和“注册得 2,000 积分”放在同一屏，适合微信私聊、朋友圈或社群传播。</p><div class="link-demo">https://www.codebuddy.cn/events/invite?inviteCode=••••••••••</div></div>
+            <figure class="evidence">
+              <div class="shot-wrap"><img src="01-invite-poster-modal-full.png" alt="WorkBuddy 邀请海报弹窗实测截图"><div class="qr-mask modal-qr">已脱敏</div></div>
+              <figcaption>实测截图 A｜邀请人登录后打开分享弹窗：海报预览、复制链接、下载海报集中在一个动作面板中。</figcaption>
+            </figure>
+          </article>
+        </div>
+
+        <div class="journey-row">
+          <div class="journey-label"><strong>02</strong><span>传播物：邀请海报</span></div>
+          <article class="journey-content">
+            <div class="journey-copy"><h3>海报的第一转化钩子是“2,000 积分”</h3><p>视觉顺序为：品牌识别 → 使用价值 → Buddy 形象与能力标签 → 二维码 → 注册奖励。奖励信息靠近二维码，降低扫码决策成本。</p></div>
+            <figure class="evidence narrow">
+              <div class="poster-wrap"><img src="02-official-invite-poster.png" alt="WorkBuddy 官方邀请海报"><div class="qr-mask poster-qr">邀请二维码已脱敏</div></div>
+              <figcaption style="width:100%; margin-top:18px; border:0; border-radius:10px">实测截图 B｜官方生成的个人邀请海报。原始二维码携带个人 inviteCode，本报告中已遮挡。</figcaption>
+            </figure>
+          </article>
+        </div>
+
+        <div class="journey-row">
+          <div class="journey-label"><strong>03</strong><span>受邀人：进入落地页</span></div>
+          <article class="journey-content">
+            <div class="journey-copy"><h3>进入的是通用活动页，而不是专门的“被邀请页”</h3><p>页面依然突出 WorkBuddy 产品价值与“推荐好友使用”。邀请归因隐藏在 URL 的 inviteCode 中；页面没有显示邀请人、绑定成功状态或“注册后可领 2,000 分”的固定浮层。</p></div>
+            <figure class="evidence"><img src="03-invitee-landing.png" alt="WorkBuddy 受邀人落地页实测截图"><figcaption>实测截图 C｜在未登录的新浏览器环境打开带 inviteCode 的邀请链接。</figcaption></figure>
+          </article>
+        </div>
+
+        <div class="journey-row">
+          <div class="journey-label"><strong>04</strong><span>受邀人：注册 / 登录</span></div>
+          <article class="journey-content">
+            <div class="journey-copy"><h3>点击右上角“登录”，进入腾讯统一登录弹窗</h3><p>首屏支持个人 / 企业切换，个人登录主推微信，同时提供手机号。用户可在手机上通过邀请链接完成注册，无需先安装 PC 客户端；但后续必须用同一账号在 PC 客户端至少完成 1 次对话或任务，才会被认定为有效邀请。界面使用“登录”而非“注册并领取 2,000 积分”，奖励承诺在此处中断。</p></div>
+            <figure class="evidence"><img src="04-registration-entry.png" alt="WorkBuddy 登录注册弹窗实测截图"><figcaption>实测截图 D｜受邀人登录 / 注册入口；未提交手机号、微信授权或任何个人数据。</figcaption></figure>
+          </article>
+        </div>
+
+        <div class="journey-row">
+          <div class="journey-label"><strong>05</strong><span>激活与后续转化</span></div>
+          <article class="journey-content">
+            <div class="journey-copy"><h3>奖励中心承担后续行为解释</h3><p>好友必须下载 Windows / Mac 客户端完成首次对话或任务，邀请人才获得 50 分；随后以“7 日累计活跃 3 天”和“30 日首次付费”继续加码。官方未明确 iOS、Android 或小程序行为是否计入活跃天数，为确保获得 100 分，建议在 PC 客户端完成 3 个不同自然日的有效操作。</p></div>
+            <figure class="evidence"><img src="05-official-rewards.png" alt="WorkBuddy 官方奖励区截图"><figcaption>实测截图 E｜官方活动页的积分奖励区。</figcaption></figure>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="judgement">
+      <div class="section-head">
+        <div class="section-no">05 / PRODUCT JUDGEMENT</div>
+        <div><h2>机制优势与转化摩擦</h2><p class="lead">增长机制本身完整，但“邀请归因确认”和“奖励承诺连续性”仍有明显优化空间。</p></div>
+      </div>
+      <div class="two-col">
+        <article class="list-card strength"><h3>值得借鉴</h3><ul><li>专属链接和海报一次生成，适配中国用户熟悉的微信传播链路。</li><li>2,000 积分在海报靠近二维码展示，受邀人利益明确。</li><li>奖励后置到首次使用、活跃和付费，可显著过滤无效注册。</li><li>付费阶段双方各得 500 分，把推荐关系延伸到商业转化。</li><li>邀请记录为邀请人提供后续跟进依据；活动规则覆盖上限、有效期和反作弊。</li></ul></article>
+        <article class="list-card friction"><h3>主要摩擦</h3><ul><li>受邀落地页没有“邀请已识别 / 奖励已锁定”的确认，用户无法感知 inviteCode 是否生效。</li><li>海报承诺“注册得 2,000 分”，但落地页首屏 CTA 仍是“登录”，价值承诺没有贯穿注册环节。</li><li>真正触发邀请人首奖需要 PC 客户端使用；落地页没有把“下载并完成首次任务”作为明确下一步。</li><li>受邀人的 2,000 分仅 1 个月有效，若没有 onboarding 引导，可能形成大量沉睡额度。</li><li>完整规则写明活动期间购买套餐不支持退款，付费前应加强提示，避免争议。</li></ul></article>
+      </div>
+
+      <div style="height:24px"></div>
+      <h3 style="margin-bottom:14px">建议优先优化的 4 个触点</h3>
+      <div class="recommendations">
+        <div class="rec"><div><h3>增加邀请归因确认条</h3><p>受邀页顶部显示“邀请已识别，完成注册可得 2,000 积分”，并在注册完成后显示“已绑定成功”。这是最低成本、最高确定性的转化优化。</p></div></div>
+        <div class="rec"><div><h3>把登录 CTA 改成利益型表达</h3><p>从“登录”调整为“注册并领取 2,000 积分”，或在登录弹窗上方保留邀请奖励提示，避免用户从海报到登录弹窗时失去动机。</p></div></div>
+        <div class="rec"><div><h3>注册后直接进入三步激活任务</h3><p>用可视化任务卡承接：下载 PC 客户端 → 完成首次任务 → 7 日内再使用 2 天；同步展示双方奖励进度。</p></div></div>
+        <div class="rec"><div><h3>区分“普惠注册礼”和“邀请专享礼”</h3><p>若 2,000 分是所有新用户都能获得，应避免将其包装成邀请独享；若为邀请专享，应在落地页和账户积分明细中明确来源，以提升邀请价值感。</p></div></div>
+      </div>
+    </section>
+
+    <section id="sources" class="sources">
+      <div class="kicker">证据与口径说明</div>
+      <ol>
+        <li><a href="https://www.codebuddy.cn/events/invite/">WorkBuddy 官方邀请活动页</a>：活动时间、奖励档位、FAQ、完整活动规则和真实交互截图。</li>
+        <li><a href="https://www.codebuddy.cn/docs/workbuddy/Pricing">WorkBuddy 官方定价说明</a>：套餐积分和 1,000 积分 / 50 元加量包口径。</li>
+        <li><a href="https://www.codebuddy.cn/docs/workbuddy/Usage">WorkBuddy 官方用量说明</a>：积分作为 AI 任务使用额度及查看方式。</li>
+        <li><a href="https://www.kimi.com/en-cn/help/kimi-blackboard/moon-companion-plan">Kimi Moon Companion Plan 官方说明</a>：邀请任务、3 小时客户端登录条件、双边抽奖和奖品有效期。</li>
+        <li><a href="https://monica.im/en/invitation-landing">Monica 官方邀请奖励页</a>：邀请阶梯、双方奖励、成功条件和不限邀请人数。</li>
+        <li><a href="https://manus.im/edu">Manus Campus 官方页面</a>及<a href="https://manus.im/edu/rules">活动规则</a>：校园资格、1,000 credits 展示口径、双边奖励与调整权。</li>
+        <li><a href="https://lovable.dev/partners/affiliates">Lovable 官方 Affiliate 页面</a>：申请审核、推荐链接、最高 US$100 首次订阅佣金和业绩阶梯。</li>
+        <li>登录态实测仅用于读取页面、生成本人邀请海报和打开未登录落地页；没有发送邀请、注册新账号、提交个人信息或完成付费。</li>
+        <li>活动页曾存在截至 6 月 30 日的排行榜与实物奖缓存；本报告以 7 月 22 日实时渲染的“截至 8 月 31 日积分活动”版本为准。</li>
+      </ol>
+    </section>
+  </main>
+
+  <footer><div class="shell">WorkBuddy 邀请机制调研报告 · 2026-07-22 · 仅供内部产品研究与汇报使用</div></footer>
+</body>
+</html>
